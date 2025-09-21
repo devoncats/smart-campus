@@ -1,92 +1,135 @@
-import { Input } from "@/components/ui/input";
+"use client";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ClockIcon, SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import Image from "next/image";
+import MapComponent from "@/components/MapComponent";
+import SearchComponent from "@/components/SearchComponent";
+import { RouteResponse, Position } from "@/lib/api";
+
+interface Location {
+  id: string;
+  name: string;
+  type: string;
+  floor: number;
+  x: number;
+  y: number;
+}
+
 export default function HomePage() {
+  const [currentRoute, setCurrentRoute] = useState<RouteResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(
+    null
+  );
+  const [selectedType, setSelectedType] = useState<string>("");
+  const [mapRef, setMapRef] = useState<any>(null);
+
+  const handleRouteFound = (route: RouteResponse) => {
+    setCurrentRoute(route);
+    setError(null);
+  };
+
+  const handleError = (errorMessage: string) => {
+    setError(errorMessage);
+    setCurrentRoute(null);
+  };
+
+  const handleLocationSelect = (location: Location) => {
+    setSelectedLocation(location);
+    // You can extend this to automatically set the location as start/end point
+    console.log("Selected location:", location);
+  };
+
+  const handleTypeChange = (type: string) => {
+    setSelectedType(type);
+  };
+
   return (
-    <main className="p-4">
-      <Image
-        src="/placeholder-map.png"
-        alt="Mapa de la universidad"
-        height={1000}
-        width={1000}
-        className="pointer-events-none absolute top-0 left-0 -z-10 h-full w-full object-cover"
-      />
-      <section className="flex flex-col items-center justify-center gap-2">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button className="w-full max-w-md justify-start" variant="outline">
-              <SearchIcon className="size-4" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="top" className="h-screen p-4">
-            <SheetTitle className="sr-only">Test</SheetTitle>
-            <div className="relative w-full">
-              <SheetClose className="absolute left-2 top-1/2 -translate-y-1/2">
-                <XIcon className="size-4" />
-              </SheetClose>
-              <Input className="pl-8" placeholder="Busca aquí..." />
+    <main className="h-screen flex flex-col">
+      {/* Map Container */}
+      <div className="flex-1 relative">
+        <MapComponent onRouteFound={handleRouteFound} onError={handleError} />
+
+        {/* Search Interface Overlay */}
+        <div className="absolute top-4 right-4 w-80">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button className="w-full justify-start" variant="outline">
+                <SearchIcon className="size-4 mr-2" />
+                {selectedLocation
+                  ? selectedLocation.name
+                  : "Buscar ubicación..."}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-80">
+              <SheetHeader>
+                <SheetTitle>Buscar ubicación</SheetTitle>
+                <SheetDescription>
+                  Encuentra salones, oficinas y laboratorios
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="mt-4">
+                <SearchComponent
+                  onLocationSelect={handleLocationSelect}
+                  selectedType={selectedType}
+                  onTypeChange={handleTypeChange}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Status Messages */}
+          {error && (
+            <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-sm text-red-600">{error}</p>
             </div>
+          )}
 
-            <div className="flex gap-2 w-full">
-              <Button className="flex-1">Oficinas</Button>
-              <Button className="flex-1">Salones</Button>
-              <Button className="flex-1">Laboratorios</Button>
+          {currentRoute && (
+            <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <p className="text-sm text-green-600">
+                Ruta encontrada con {currentRoute.path.length} puntos
+              </p>
             </div>
+          )}
 
-            <div className="grid gap-4">
-              <h4>Busquedas recientes</h4>
-
-              <ul>
-                <li className="flex items-center gap-8 [&:not(:last-child)]:border-b py-2">
-                  <ClockIcon />
-                  <p className="flex flex-col">
-                    <span>Laboratorio de computo IV</span>
-                    <span className="text-sm text-muted-foreground">
-                      Edificio 3 - Piso 3
-                    </span>
-                  </p>
-                </li>
-
-                <li className="flex items-center gap-8 [&:not(:last-child)]:border-b py-2">
-                  <ClockIcon />
-                  <p className="flex flex-col">
-                    <span>Laboratorio de computo II</span>
-                    <span className="text-sm text-muted-foreground">
-                      Edificio 3 - Piso 3
-                    </span>
-                  </p>
-                </li>
-
-                <li className="flex items-center gap-8 [&:not(:last-child)]:border-b py-2">
-                  <ClockIcon />
-                  <p className="flex flex-col">
-                    <span>Laboratorio de computo V</span>
-                    <span className="text-sm text-muted-foreground">
-                      Edificio 3 - Piso 3
-                    </span>
-                  </p>
-                </li>
-              </ul>
+          {selectedLocation && (
+            <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-600">
+                Ubicación seleccionada: {selectedLocation.name}
+              </p>
+              <p className="text-xs text-blue-500">
+                Piso {selectedLocation.floor} • Coordenadas: (
+                {selectedLocation.x.toFixed(1)}, {selectedLocation.y.toFixed(1)}
+                )
+              </p>
             </div>
-          </SheetContent>
-        </Sheet>
-
-        <div className="flex gap-2 w-full">
-          <Button className="flex-1">Oficinas</Button>
-          <Button className="flex-1">Salones</Button>
-          <Button className="flex-1">Laboratorios</Button>
+          )}
         </div>
-      </section>
+
+        {/* Quick action buttons */}
+        <div className="absolute bottom-4 left-4 flex gap-2">
+          <Button variant="outline" size="sm">
+            Mi ubicación
+          </Button>
+          <Button variant="outline" size="sm">
+            Piso 2
+          </Button>
+          <Button variant="default" size="sm">
+            Piso 3
+          </Button>
+        </div>
+      </div>
     </main>
   );
 }
